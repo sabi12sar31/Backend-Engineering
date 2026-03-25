@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            font-family: Arial;
+        }
+        svg {
+            border: 1px solid #ccc;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h3>Water Tank (SVG Visualization)</h3>
+
+<svg id="svgCanvas"></svg>
+
+<script>
+    const height = [0,4,0,0,0,6,0,6,4,0];
+    const cellSize = 40;
+    const showBlocks = false; // true = show yellow blocks
+
+    function calculateWater(height) {
+        let n = height.length;
+
+        let leftMax = new Array(n);
+        let rightMax = new Array(n);
+
+        leftMax[0] = height[0];
+        for (let i = 1; i < n; i++) {
+            leftMax[i] = Math.max(leftMax[i-1], height[i]);
+        }
+
+        rightMax[n-1] = height[n-1];
+        for (let i = n-2; i >= 0; i--) {
+            rightMax[i] = Math.max(rightMax[i+1], height[i]);
+        }
+
+        let water = new Array(n).fill(0);
+        let total = 0;
+
+        for (let i = 0; i < n; i++) {
+            water[i] = Math.max(0, Math.min(leftMax[i], rightMax[i]) - height[i]);
+            total += water[i];
+        }
+
+        return { water, total };
+    }
+
+    function renderSVG(height) {
+        const { water, total } = calculateWater(height);
+
+        const svg = document.getElementById("svgCanvas");
+        svg.innerHTML = "";
+
+        const maxHeight = Math.max(...height) + Math.max(...water);
+
+        const width = height.length * cellSize;
+        const heightPx = maxHeight * cellSize;
+
+        svg.setAttribute("width", width);
+        svg.setAttribute("height", heightPx);
+
+        for (let row = 0; row < maxHeight; row++) {
+            for (let col = 0; col < height.length; col++) {
+
+                const x = col * cellSize;
+                const y = heightPx - (row + 1) * cellSize;
+
+                let rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+
+                rect.setAttribute("x", x);
+                rect.setAttribute("y", y);
+                rect.setAttribute("width", cellSize);
+                rect.setAttribute("height", cellSize);
+                rect.setAttribute("stroke", "#999");
+                rect.setAttribute("fill", "#eee");
+
+                // Block (yellow)
+                if (showBlocks && row < height[col]) {
+                    rect.setAttribute("fill", "yellow");
+                }
+                // Water (blue)
+                else if (row < height[col] + water[col] && row >= height[col]) {
+                    rect.setAttribute("fill", "#1ea7d6");
+                }
+
+                svg.appendChild(rect);
+            }
+        }
+
+        const result = document.createElement("h3");
+        result.innerText = "Total Water: " + total + " Units";
+        document.body.appendChild(result);
+    }
+
+    renderSVG(height);
+</script>
+
+</body>
+</html>
